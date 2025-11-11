@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🌡️ Dashboard Monitoring IoT</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/1157/1157109.png">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- 🎨 Custom Style Langsung di HTML -->
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --primary-gradient-start: #667eea;
+      --primary-gradient-end: #764ba2;
+      --accent-color: #f093fb;
+      --success-color: #4facfe;
+      --warning-color: #fa709a;
+      --danger-color: #ff6b6b;
+      --text-primary: #2d3748;
+      --text-secondary: #718096;
+      --bg-glass: rgba(255, 255, 255, 0.85);
+      --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.08);
+      --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+      --shadow-glow: 0 0 20px rgba(102, 126, 234, 0.3);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      background-attachment: fixed;
+      background-size: 400% 400%;
+      animation: gradientShift 15s ease infinite;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    @keyframes gradientShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: var(--shadow-md);
+      position: relative;
+      z-index: 10;
+    }
+
+    header h1 {
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+      animation: fadeInDown 0.6s ease-out;
+    }
+
+    @keyframes fadeInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      animation: fadeIn 0.8s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      box-shadow: var(--shadow-md);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary-gradient-start), var(--primary-gradient-end), var(--accent-color));
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-8px) scale(1.02);
+      box-shadow: var(--shadow-lg), var(--shadow-glow);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .stat-card {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+      transform: rotate(45deg);
+      transition: all 0.6s ease;
+    }
+
+    .stat-card:hover::after {
+      animation: shimmer 1.5s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+      100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+    }
+
+    .section-title {
+      background: linear-gradient(135deg, var(--primary-gradient-start), var(--primary-gradient-end));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 700;
+      position: relative;
+      display: inline-block;
+    }
+
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 50px;
+      height: 3px;
+      background: linear-gradient(90deg, var(--primary-gradient-start), var(--accent-color));
+      border-radius: 2px;
+    }
+
+    table {
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    table thead {
+      background: linear-gradient(135deg, var(--primary-gradient-start), var(--primary-gradient-end));
+    }
+
+    table thead th {
+      color: white !important;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      padding: 1rem;
+    }
+
+    table thead th:first-child {
+      border-top-left-radius: 12px;
+    }
+
+    table thead th:last-child {
+      border-top-right-radius: 12px;
+    }
+
+    table tbody tr {
+      transition: all 0.3s ease;
+    }
+
+    table tbody tr:hover {
+      background: rgba(102, 126, 234, 0.1) !important;
+      transform: scale(1.01);
+    }
+
+    footer {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      position: relative;
+      z-index: 10;
+    }
+
+    .pulse {
+      animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .icon-wrapper {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(102, 126, 234, 0.2), rgba(118, 75, 162, 0.2));
+      margin-bottom: 0.5rem;
+      font-size: 1.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.75rem;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-success {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+    }
+
+    .badge-error {
+      background: linear-gradient(135deg, #fa709a, #fee140);
+      color: white;
+    }
+
+    /* Scrollbar custom */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(135deg, var(--primary-gradient-start), var(--primary-gradient-end));
+      border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(135deg, var(--primary-gradient-end), var(--accent-color));
+    }
+  </style>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: 'var(--warna-utama)',
+            secondary: 'var(--warna-sekunder)',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="text-white shadow-lg py-6">
+    <div class="max-w-6xl mx-auto text-center px-4">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-white bg-opacity-20 mb-2">
+        <span class="text-2xl">🌡️</span>
+      </div>
+      <h1 class="text-3xl font-bold mb-2" style="letter-spacing: -0.5px;">Dashboard Monitoring IoT</h1>
+      <p class="text-sm text-white text-opacity-90 font-light">Pemantauan Suhu, Kelembapan & Intensitas Cahaya Secara Real-time</p>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-6xl mx-auto mt-6 px-4">
+
+    <!-- STATISTIC CARDS -->
+    <section id="stats" class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+      <div class="card stat-card p-5 flex flex-col items-center">
+        <div class="icon-wrapper" style="width: 44px; height: 44px; font-size: 1.4rem;">
+          <span>🌡️</span>
+        </div>
+        <p class="text-gray-600 text-xs mb-2 font-medium">Suhu Saat Ini</p>
+        <p id="statSuhu" class="text-3xl font-bold bg-gradient-to-r from-red-500 to-orange-500 bg-clip-text text-transparent">--</p>
+        <p class="text-xs text-gray-500 mt-1">°Celsius</p>
+      </div>
+      <div class="card stat-card p-5 flex flex-col items-center">
+        <div class="icon-wrapper" style="width: 44px; height: 44px; font-size: 1.4rem;">
+          <span>💧</span>
+        </div>
+        <p class="text-gray-600 text-xs mb-2 font-medium">Kelembapan</p>
+        <p id="statHumidity" class="text-3xl font-bold bg-gradient-to-r from-blue-500 to-cyan-500 bg-clip-text text-transparent">--</p>
+        <p class="text-xs text-gray-500 mt-1">Persen (%)</p>
+      </div>
+      <div class="card stat-card p-5 flex flex-col items-center">
+        <div class="icon-wrapper" style="width: 44px; height: 44px; font-size: 1.4rem;">
+          <span>💡</span>
+        </div>
+        <p class="text-gray-600 text-xs mb-2 font-medium">Intensitas Cahaya</p>
+        <p id="statLux" class="text-3xl font-bold bg-gradient-to-r from-yellow-500 to-amber-500 bg-clip-text text-transparent">--</p>
+        <p class="text-xs text-gray-500 mt-1">Lux</p>
+      </div>
+    </section>
+
+    <!-- STATISTIK SUHU -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+      <div class="card p-5 text-center relative overflow-hidden" style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(249, 115, 22, 0.15));">
+        <div class="relative z-10">
+          <div class="text-2xl mb-2">🔥</div>
+          <p class="text-gray-700 text-sm mb-2 font-semibold">Suhu Maksimum</p>
+          <p id="suhuMax" class="text-3xl font-bold text-red-700">--</p>
+          <p class="text-xs text-gray-600 mt-1 font-medium">°C</p>
+        </div>
+      </div>
+      <div class="card p-5 text-center relative overflow-hidden" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(147, 197, 253, 0.15));">
+        <div class="relative z-10">
+          <div class="text-2xl mb-2">❄️</div>
+          <p class="text-gray-700 text-sm mb-2 font-semibold">Suhu Minimum</p>
+          <p id="suhuMin" class="text-3xl font-bold text-blue-700">--</p>
+          <p class="text-xs text-gray-600 mt-1 font-medium">°C</p>
+        </div>
+      </div>
+      <div class="card p-5 text-center relative overflow-hidden" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(196, 181, 253, 0.15));">
+        <div class="relative z-10">
+          <div class="text-2xl mb-2">⚖️</div>
+          <p class="text-gray-700 text-sm mb-2 font-semibold">Suhu Rata-rata</p>
+          <p id="suhuRata" class="text-3xl font-bold text-purple-700">--</p>
+          <p class="text-xs text-gray-600 mt-1 font-medium">°C</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHART -->
+    <section class="card p-6 mb-8">
+      <div class="flex items-center mb-4">
+        <div class="icon-wrapper mr-3" style="width: 40px; height: 40px;">
+          <span style="font-size: 1.25rem;">📈</span>
+        </div>
+        <h2 class="text-xl font-semibold section-title">Grafik Sensor Real-time</h2>
+      </div>
+      <div style="position: relative; height: 280px; width: 100%;">
+        <canvas id="sensorChart"></canvas>
+      </div>
+    </section>
+
+    <!-- TABEL DATA -->
+    <section class="card overflow-hidden">
+      <div class="p-5 border-b border-gray-200 flex justify-between items-center">
+        <div class="flex items-center">
+          <div class="icon-wrapper mr-3" style="width: 36px; height: 36px; font-size: 1.1rem;">
+            <span>📊</span>
+          </div>
+          <h2 class="text-lg font-semibold section-title">Riwayat Data Sensor</h2>
+        </div>
+        <p id="status" class="text-xs badge badge-success pulse">⏳ Memuat data...</p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-sm" id="sensorTable">
+          <thead>
+            <tr>
+              <th class="py-3 px-5 text-left">ID</th>
+              <th class="py-3 px-5 text-left">Suhu (°C)</th>
+              <th class="py-3 px-5 text-left">Kelembapan (%)</th>
+              <th class="py-3 px-5 text-left">Cahaya (Lux)</th>
+              <th class="py-3 px-5 text-left">Timestamp</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr><td colspan="5" class="text-center py-6 text-gray-400">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="mt-10 py-5 text-center text-sm text-white">
+    <p class="mb-1">Dibuat dengan <span class="text-red-400">❤️</span> oleh <span class="font-semibold">Roji Taufik</span></p>
+    <p class="text-xs text-white text-opacity-70">UAS IoT 2025 💡 — Monitoring Sensor Real-time</p>
+  </footer>
+
+  <!-- SCRIPT -->
+  <script>
+    // tidak ada fungsi yang diubah
+    let chart;
+    
+    // Loading animation untuk saat pertama kali halaman dimuat
+    window.addEventListener('load', () => {
+      document.querySelectorAll('.card').forEach((card, index) => {
+        card.style.animation = `fadeIn 0.6s ease-out ${index * 0.1}s both`;
+      });
+    });
+
+    async function loadData() {
+      const statusEl = document.getElementById("status");
+      const tbody = document.querySelector("#sensorTable tbody");
+
+      try {
+        const res = await fetch("/data");
+        const data = await res.json();
+        const records = data.records || data;
+
+        if (!Array.isArray(records) || records.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-gray-400">📭 Belum ada data tersedia</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = "";
+        records.forEach((row, i) => {
+          const tr = document.createElement("tr");
+          tr.className = i % 2 === 0 ? "bg-white" : "bg-gray-50";
+          tr.style.transition = "all 0.3s ease";
+          tr.innerHTML = `
+            <td class="py-3 px-5 font-semibold text-gray-700">#${row.id}</td>
+            <td class="py-3 px-5 text-red-600 font-medium">${row.suhu?.toFixed(2) ?? '-'}°</td>
+            <td class="py-3 px-5 text-blue-600 font-medium">${row.humidity?.toFixed(2) ?? '-'}%</td>
+            <td class="py-3 px-5 text-yellow-600 font-medium">${row.lux?.toFixed(2) ?? '-'}</td>
+            <td class="py-3 px-5 text-gray-500 text-xs">${row.timestamp}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        const suhuList = records.map(d => d.suhu).filter(s => s !== null);
+        if (suhuList.length > 0) {
+          const max = Math.max(...suhuList);
+          const min = Math.min(...suhuList);
+          const avg = suhuList.reduce((a, b) => a + b, 0) / suhuList.length;
+          document.getElementById("suhuMax").textContent = max.toFixed(2);
+          document.getElementById("suhuMin").textContent = min.toFixed(2);
+          document.getElementById("suhuRata").textContent = avg.toFixed(2);
+        }
+
+        const latest = records[0];
+        document.getElementById("statSuhu").textContent = latest.suhu?.toFixed(2) ?? "--";
+        document.getElementById("statHumidity").textContent = latest.humidity?.toFixed(2) ?? "--";
+        document.getElementById("statLux").textContent = latest.lux?.toFixed(2) ?? "--";
+
+        const labels = records.map(r => new Date(r.timestamp).toLocaleTimeString()).reverse();
+        const suhuData = records.map(r => r.suhu).reverse();
+        const humidityData = records.map(r => r.humidity).reverse();
+        const luxData = records.map(r => r.lux).reverse();
+
+        if (!chart) {
+          const ctx = document.getElementById("sensorChart").getContext("2d");
+          chart = new Chart(ctx, {
+            type: "line",
+            data: {
+              labels: labels,
+              datasets: [
+                { 
+                  label: "🌡️ Suhu (°C)", 
+                  data: suhuData, 
+                  borderColor: "#ef4444", 
+                  backgroundColor: "rgba(239,68,68,0.1)", 
+                  fill: true, 
+                  tension: 0.4,
+                  borderWidth: 3,
+                  pointRadius: 4,
+                  pointHoverRadius: 6,
+                  pointBackgroundColor: "#ef4444",
+                  pointBorderColor: "#fff",
+                  pointBorderWidth: 2
+                },
+                { 
+                  label: "💧 Kelembapan (%)", 
+                  data: humidityData, 
+                  borderColor: "#3b82f6", 
+                  backgroundColor: "rgba(59,130,246,0.1)", 
+                  fill: true, 
+                  tension: 0.4,
+                  borderWidth: 3,
+                  pointRadius: 4,
+                  pointHoverRadius: 6,
+                  pointBackgroundColor: "#3b82f6",
+                  pointBorderColor: "#fff",
+                  pointBorderWidth: 2
+                },
+                { 
+                  label: "💡 Cahaya (Lux)", 
+                  data: luxData, 
+                  borderColor: "#f59e0b", 
+                  backgroundColor: "rgba(245,158,11,0.1)", 
+                  fill: true, 
+                  tension: 0.4,
+                  borderWidth: 3,
+                  pointRadius: 4,
+                  pointHoverRadius: 6,
+                  pointBackgroundColor: "#f59e0b",
+                  pointBorderColor: "#fff",
+                  pointBorderWidth: 2
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { 
+                legend: { 
+                  position: "top",
+                  labels: {
+                    padding: 15,
+                    font: {
+                      size: 13,
+                      weight: '500'
+                    },
+                    usePointStyle: true,
+                    pointStyle: 'circle'
+                  }
+                },
+                tooltip: {
+                  backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                  padding: 12,
+                  titleFont: { size: 14, weight: 'bold' },
+                  bodyFont: { size: 13 },
+                  borderColor: 'rgba(255, 255, 255, 0.2)',
+                  borderWidth: 1,
+                  cornerRadius: 8
+                }
+              },
+              scales: { 
+                y: { 
+                  beginAtZero: false,
+                  grid: {
+                    color: 'rgba(0, 0, 0, 0.05)',
+                    drawBorder: false
+                  },
+                  ticks: {
+                    padding: 10,
+                    font: { size: 11 }
+                  }
+                },
+                x: {
+                  grid: {
+                    display: false,
+                    drawBorder: false
+                  },
+                  ticks: {
+                    padding: 10,
+                    font: { size: 11 },
+                    maxRotation: 45,
+                    minRotation: 0
+                  }
+                }
+              },
+              interaction: {
+                intersect: false,
+                mode: 'index'
+              }
+            }
+          });
+        } else {
+          chart.data.labels = labels;
+          chart.data.datasets[0].data = suhuData;
+          chart.data.datasets[1].data = humidityData;
+          chart.data.datasets[2].data = luxData;
+          chart.update('none');
+        }
+
+        statusEl.className = "text-sm badge badge-success";
+        statusEl.textContent = `✅ ${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center py-8 text-red-500 font-medium">⚠️ Gagal memuat data</td></tr>';
+        statusEl.className = "text-sm badge badge-error pulse";
+        statusEl.textContent = "❌ Koneksi Terputus";
+      }
+    }
+
+    loadData();
+    setInterval(loadData, 5000);
+  </script>
+
+</body>
+</html>
